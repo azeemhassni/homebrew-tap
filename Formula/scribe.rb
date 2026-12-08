@@ -43,17 +43,21 @@ class Scribe < Formula
   # binary it touches on its own, which breaks a bundle like
   # Sparkle.framework and in turn the app's seal over it. Either way macOS
   # refuses the microphone without ever asking and meetings record silence.
-  # This runs after both, so it is the only place a signature survives.
-  def post_install
-    app = prefix/"Scribe.app"
-    framework = app/"Contents/Frameworks/Sparkle.framework"
-    sign = %w[codesign --force --sign -]
+  # These run after both, so this is the only place a signature survives.
+  post_install_steps do
+    app = "{{prefix}}/Scribe.app"
+    versions = "#{app}/Contents/Frameworks/Sparkle.framework/Versions/B"
+    sign = ["--force", "--sign", "-"]
+    writable = ["{{prefix}}"]
     # Nested code first: signing a bundle seals whatever is already inside it.
-    system(*sign, framework/"Versions/B/Autoupdate")
-    system(*sign, framework/"Versions/B/Updater.app")
-    system(*sign, framework)
-    system(*sign, "--entitlements", libexec/"Scribe.entitlements", app)
-    system "codesign", "--verify", "--strict", app
+    run "/usr/bin/codesign", args: sign + ["#{versions}/Autoupdate"], writable_paths: writable
+    run "/usr/bin/codesign", args: sign + ["#{versions}/Updater.app"], writable_paths: writable
+    run "/usr/bin/codesign", args: sign + ["#{app}/Contents/Frameworks/Sparkle.framework"],
+        writable_paths: writable
+    run "/usr/bin/codesign",
+        args:           sign + ["--entitlements", "{{libexec}}/Scribe.entitlements", app],
+        writable_paths: writable
+    run "/usr/bin/codesign", args: ["--verify", "--strict", app]
   end
 
   def caveats

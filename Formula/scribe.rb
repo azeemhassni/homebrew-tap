@@ -4,6 +4,9 @@ class Scribe < Formula
   url "https://github.com/azeemhassni/scribe/archive/refs/tags/v0.5.0.tar.gz"
   sha256 "d6a0a3319b647b831d6bbb15be65c810c63e938116628c3646557b5fa942d693"
   license "GPL-3.0-only"
+  # 0.5.0 installed an app whose signature Homebrew's relocation step had
+  # already invalidated, so macOS refused the microphone without asking.
+  revision 1
   head "https://github.com/azeemhassni/scribe.git", branch: "main"
 
   depends_on xcode: ["26.0", :build]
@@ -29,15 +32,28 @@ class Scribe < Formula
            "Set :SUEnableAutomaticChecks false",
            "build/Scribe.app/Contents/Info.plist"
 
-    # bundle.sh has already signed the app, and editing Info.plist breaks that
-    # signature. With a broken signature macOS refuses the microphone without
-    # ever asking, so every meeting records silence. Sign the app again.
-    system "codesign", "--force", "--sign", "-",
-           "--entitlements", "Resources/Scribe.entitlements",
-           "build/Scribe.app"
-    system "codesign", "--verify", "--strict", "build/Scribe.app"
-
     prefix.install "build/Scribe.app"
+    # post_install signs the installed app, and by then the build directory is
+    # gone, so the entitlements have to live in the keg.
+    libexec.install "Resources/Scribe.entitlements"
+  end
+
+  # Editing Info.plist above breaks the signature bundle.sh applied, and
+  # Homebrew then rewrites install names across the keg and re-signs each
+  # binary it touches on its own, which breaks a bundle like
+  # Sparkle.framework and in turn the app's seal over it. Either way macOS
+  # refuses the microphone without ever asking and meetings record silence.
+  # This runs after both, so it is the only place a signature survives.
+  def post_install
+    app = prefix/"Scribe.app"
+    framework = app/"Contents/Frameworks/Sparkle.framework"
+    sign = %w[codesign --force --sign -]
+    # Nested code first: signing a bundle seals whatever is already inside it.
+    system(*sign, framework/"Versions/B/Autoupdate")
+    system(*sign, framework/"Versions/B/Updater.app")
+    system(*sign, framework)
+    system(*sign, "--entitlements", libexec/"Scribe.entitlements", app)
+    system "codesign", "--verify", "--strict", app
   end
 
   def caveats

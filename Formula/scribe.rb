@@ -1,8 +1,8 @@
 class Scribe < Formula
   desc "Meeting notes for macOS that never leave your Mac"
   homepage "https://github.com/azeemhassni/scribe"
-  url "https://github.com/azeemhassni/scribe/archive/refs/tags/v0.4.1.tar.gz"
-  sha256 "e80ce7720cf2921ad4bb779134550b4ce5b3435af033b93bed7aa8122e55da88"
+  url "https://github.com/azeemhassni/scribe/archive/refs/tags/v0.5.0.tar.gz"
+  sha256 "d6a0a3319b647b831d6bbb15be65c810c63e938116628c3646557b5fa942d693"
   license "GPL-3.0-only"
   head "https://github.com/azeemhassni/scribe.git", branch: "main"
 

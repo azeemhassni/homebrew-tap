@@ -29,6 +29,14 @@ class Scribe < Formula
            "Set :SUEnableAutomaticChecks false",
            "build/Scribe.app/Contents/Info.plist"
 
+    # bundle.sh has already signed the app, and editing Info.plist breaks that
+    # signature. With a broken signature macOS refuses the microphone without
+    # ever asking, so every meeting records silence. Sign the app again.
+    system "codesign", "--force", "--sign", "-",
+           "--entitlements", "Resources/Scribe.entitlements",
+           "build/Scribe.app"
+    system "codesign", "--verify", "--strict", "build/Scribe.app"
+
     prefix.install "build/Scribe.app"
   end
 

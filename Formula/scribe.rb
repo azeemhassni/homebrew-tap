@@ -45,19 +45,25 @@ class Scribe < Formula
   # refuses the microphone without ever asking and meetings record silence.
   # These run after both, so this is the only place a signature survives.
   post_install_steps do
-    app = "{{prefix}}/Scribe.app"
-    versions = "#{app}/Contents/Frameworks/Sparkle.framework/Versions/B"
-    sign = ["--force", "--sign", "-"]
-    writable = ["{{prefix}}"]
     # Nested code first: signing a bundle seals whatever is already inside it.
-    run "/usr/bin/codesign", args: sign + ["#{versions}/Autoupdate"], writable_paths: writable
-    run "/usr/bin/codesign", args: sign + ["#{versions}/Updater.app"], writable_paths: writable
-    run "/usr/bin/codesign", args: sign + ["#{app}/Contents/Frameworks/Sparkle.framework"],
-        writable_paths: writable
     run "/usr/bin/codesign",
-        args:           sign + ["--entitlements", "{{libexec}}/Scribe.entitlements", app],
-        writable_paths: writable
-    run "/usr/bin/codesign", args: ["--verify", "--strict", app]
+        args:           ["--force", "--sign", "-",
+                         "{{prefix}}/Scribe.app/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate"],
+        writable_paths: ["{{prefix}}"]
+    run "/usr/bin/codesign",
+        args:           ["--force", "--sign", "-",
+                         "{{prefix}}/Scribe.app/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app"],
+        writable_paths: ["{{prefix}}"]
+    run "/usr/bin/codesign",
+        args:           ["--force", "--sign", "-",
+                         "{{prefix}}/Scribe.app/Contents/Frameworks/Sparkle.framework"],
+        writable_paths: ["{{prefix}}"]
+    run "/usr/bin/codesign",
+        args:           ["--force", "--sign", "-",
+                         "--entitlements", "{{libexec}}/Scribe.entitlements",
+                         "{{prefix}}/Scribe.app"],
+        writable_paths: ["{{prefix}}"]
+    run "/usr/bin/codesign", args: ["--verify", "--strict", "{{prefix}}/Scribe.app"]
   end
 
   def caveats
